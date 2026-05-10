@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Day One Entry Finder</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 20px;
+      }
+      .container {
+        border: 1px solid #ccc;
+        padding: 20px;
+        border-radius: 8px;
+      }
+      input[type="date"] {
+        padding: 8px;
+        font-size: 16px;
+        margin: 10px 0;
+      }
+      button {
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      #message {
+        margin-top: 20px;
+        padding: 10px;
+        display: none;
+      }
+      .error {
+        color: #d32f2f;
+        background-color: #ffebee;
+        border: 1px solid #d32f2f;
+      }
+      .success {
+        color: #388e3c;
+        background-color: #e8f5e9;
+        border: 1px solid #388e3c;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Day One Entry Finder</h1>
+      <label for="dateInput">Select or enter a date:</label>
+      <input type="date" id="dateInput" />
+      <button onclick="findEntry()">Find Entry</button>
+      <div id="message"></div>
+    </div>
+
+    <script>
+      async function findEntry() {
+        const dateInput = document.getElementById("dateInput").value;
+        const messageDiv = document.getElementById("message");
+
+        if (!dateInput) {
+          showMessage("Please enter a date", "error");
+          return;
+        }
+
+        try {
+          const date = new Date(dateInput);
+          const year = date.getFullYear();
+          const month = date.getMonth() + 1;
+          const day = date.getDate();
+
+          const response = await fetch("./api.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ year, month, day }),
+          });
+
+          const data = await response.json();
+
+          if (data.error) {
+            showMessage(data.error, "error");
+          } else if (data.uuid) {
+            const url = `dayone2://view?entryId=${data.uuid}`;
+            window.location.href = url;
+            showMessage("Opening Day One...", "success");
+          }
+        } catch (error) {
+          showMessage("An error occurred: " + error.message, "error");
+        }
+      }
+
+      function showMessage(text, type) {
+        const messageDiv = document.getElementById("message");
+        messageDiv.textContent = text;
+        messageDiv.className = type;
+        messageDiv.style.display = "block";
+      }
+
+      document.getElementById("dateInput").addEventListener("keypress", (e) => {
+        if (e.key === "Enter") findEntry();
+      });
+    </script>
+  </body>
+</html>
